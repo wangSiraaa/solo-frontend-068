@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>物业维修回单整理与维修结算归档台</title>
+  <meta name="description" content="本机离线运行的物业维修回单净化出单与结算归档工作台：800 条模拟修单，剥离内部核算列，消除公式注入风险，门牌电话原样保留。"/>
+  <link rel="stylesheet" href="./styles.css"/>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="header-brand">
+        <div class="brand-mark" aria-hidden="true">维</div>
+        <div>
+          <h1>物业维修回单整理与维修结算归档台</h1>
+          <p class="header-sub">安宁里物业服务中心 · 工程维修部　|　本机离线运行 · 数据均为虚构模拟</p>
+        </div>
+      </div>
+      <div class="header-chips">
+        <span class="chip chip-info" id="chipCount" data-testid="chip-count">模拟修单生成中…</span>
+        <span class="chip" id="chipCheck" data-testid="chip-check">核心核查…</span>
+      </div>
+    </header>
+
+    <nav class="tab-nav" aria-label="主导航">
+      <button class="tab-btn active" data-tab="receipts" data-testid="tab-receipts">① 回单整理 · 对外出单</button>
+      <button class="tab-btn" data-tab="archive" data-testid="tab-archive">② 维修结算归档台</button>
+      <button class="tab-btn" data-tab="checks" data-testid="tab-checks">③ 安全核查自检</button>
+    </nav>
+
+    <main class="app-main">
+      <!-- ============ 回单整理 / 对外出单 ============ -->
+      <section class="tab-panel" id="tab-receipts" data-testid="panel-receipts">
+        <div class="toolbar">
+          <input type="search" id="receiptSearch" class="input search-input" data-testid="receipt-search"
+                 placeholder="搜索回单号 / 门牌 / 电话 / 业主 / 备注…" aria-label="搜索回单"/>
+          <select id="categoryFilter" class="input select" data-testid="category-filter" aria-label="报修类别"></select>
+          <select id="riskFilter" class="input select" data-testid="risk-filter" aria-label="备注风险筛选">
+            <option value="all">全部备注</option>
+            <option value="risk">仅看公式开头备注</option>
+            <option value="normal">仅看普通备注</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary" id="exportXlsx" data-testid="export-xlsx">
+            ⬇ 导出电子表格（.xlsx · 全列文本锁定）
+          </button>
+          <button class="btn btn-secondary" id="printPreview" data-testid="print-preview">
+            🖨 生成打印联（洁净排版）
+          </button>
+        </div>
+
+        <div class="isolation-cards">
+          <div class="iso-card" data-testid="iso-card-1">
+            <div class="iso-title">数据隔离 · 统一对外视图</div>
+            <div class="iso-body">800 条原始账中的 <b>外包底价、外包底价系数、返点</b> 三列在投影层即被裁除，电子表格与打印联只发 11 列住户口径。</div>
+          </div>
+          <div class="iso-card" data-testid="iso-card-2">
+            <div class="iso-title">公式风险 · 类型封死而非加前缀</div>
+            <div class="iso-body">表格轨道每个单元格均为 inlineStr 文本并套用文本格式 <code>@</code>，工作簿无公式节点；<code>= + - @</code> 开头备注原样保留，绝无求值面。</div>
+          </div>
+          <div class="iso-card" data-testid="iso-card-3">
+            <div class="iso-title">原样可读 · 双轨零漂移</div>
+            <div class="iso-body">不剃连字符、不加转义痕迹：<code>7栋2单元-402</code>、<code>021-6428-9103</code> 与中文说明逐字一致；表格与打印共用同一投影。</div>
+          </div>
+        </div>
+
+        <div class="table-meta" id="receiptCount" data-testid="receipt-count"></div>
+        <div class="table-wrap">
+          <table class="grid-table receipt-table" data-testid="receipt-table">
+            <thead><tr id="receiptHeadRow"></tr></thead>
+            <tbody id="receiptBody"></tbody>
+          </table>
+        </div>
+        <p class="foot-hint">提示：黄色标记单元格为 <code>= + - @</code> 开头的备注样本，导出后在表格软件中仍为纯文本；导出模块仅在点击按钮时载入，首屏不预取。</p>
+      </section>
+
+      <!-- ============ 结算归档台 ============ -->
+      <section class="tab-panel" id="tab-archive" hidden data-testid="panel-archive">
+        <div class="section-head">
+          <h2>楼栋专项维修资金余额</h2>
+          <span class="section-note">归档时实时核查：业主已验收 <b>且</b> 该栋余额 ≥ 回单金额方可落账扣款</span>
+        </div>
+        <div class="fund-board" id="fundBoard" data-testid="fund-board"></div>
+
+        <div class="scenario-panel" data-testid="scenario-panel">
+          <div class="section-head">
+            <h2>归档核查剧本（四类情形 + 既往单保护）</h2>
+            <button class="btn btn-secondary btn-small" id="replayScenarios" data-testid="replay-scenarios">↻ 重放核查</button>
+          </div>
+          <p class="scenario-summary" id="scenarioSummary" data-testid="scenario-summary"></p>
+          <div class="scenario-grid" id="scenarioResults" data-testid="scenario-results"></div>
+          <details class="timeline-details">
+            <summary>查看归档事件流</summary>
+            <ol class="timeline" id="scenarioTimeline"></ol>
+          </details>
+        </div>
+
+        <div class="toolbar archive-toolbar">
+          <input type="search" id="archiveSearch" class="input search-input" data-testid="archive-search"
+                 placeholder="搜索结算单号 / 回单号 / 门牌…" aria-label="搜索结算"/>
+          <select id="archiveStatusFilter" class="input select" data-testid="archive-status-filter" aria-label="归档状态">
+            <option value="all">全部状态</option>
+            <option value="ready">可归档</option>
+            <option value="suspended">已挂起</option>
+            <option value="archived">已归档</option>
+            <option value="legacy">旧单锁定</option>
+          </select>
+          <div class="toolbar-spacer"></div>
+          <button class="btn btn-primary" id="batchArchive" data-testid="batch-archive">✓ 批量核查并归档合规单</button>
+          <button class="btn btn-ghost" id="resetArchive" data-testid="reset-archive">重置归档台</button>
+        </div>
+        <div class="table-meta" id="archiveCount" data-testid="archive-count"></div>
+        <div class="table-wrap">
+          <table class="grid-table archive-table" data-testid="archive-table">
+            <thead>
+              <tr>
+                <th>结算单号</th><th>回单号/版本</th><th>门牌</th><th>业主</th><th>回单金额</th>
+                <th>业主验收</th><th>楼栋资金余额</th><th>核查状态</th><th>原因 / 操作</th>
+              </tr>
+            </thead>
+            <tbody id="archiveBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ============ 安全自检 ============ -->
+      <section class="tab-panel" id="tab-checks" hidden data-testid="panel-checks">
+        <div class="checks-toolbar">
+          <button class="btn btn-primary" id="runSelfcheck" data-testid="run-selfcheck">▶ 运行完整核查（含导出制品解析）</button>
+          <span class="section-note">核心核查随首屏脚本已运行；制品核查会动态载入导出排版模块，对真实 XLSX 字节与打印 HTML 做解析断言。</span>
+        </div>
+        <div id="checkSummary" data-testid="check-summary"></div>
+        <ul class="check-list" id="checkList" data-testid="check-list"></ul>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span>本机物业维修回单整理与维修结算归档台 · 纯原生 ESM 零运行时依赖 · 数据为种子生成的虚构样本</span>
+    </footer>
+  </div>
+
+  <!-- ============ 打印联视图（懒渲染） ============ -->
+  <div class="print-view" id="printView" hidden data-testid="print-view">
+    <div class="print-toolbar" id="printToolbar">
+      <button class="btn btn-primary" id="printNow" data-testid="print-now">🖨 打印 / 另存为 PDF</button>
+      <button class="btn btn-secondary" id="downloadPrintHtml" data-testid="download-print-html">下载打印联 HTML</button>
+      <div class="toolbar-spacer"></div>
+      <button class="btn btn-ghost" id="printClose" data-testid="print-close">← 返回工作台（Esc）</button>
+    </div>
+    <div class="print-paper" id="printSheet" data-testid="print-sheet"></div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" data-testid="toast"></div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>

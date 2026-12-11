@@ -1,0 +1,17 @@
+{
+  "name": "property-receipt-desk",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "本机物业维修回单整理与维修结算归档台（零运行时依赖，纯原生 ESM）",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "verify": "node scripts/verify.mjs",
+    "test": "node scripts/verify.mjs",
+    "bench": "node scripts/bench.mjs"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}
